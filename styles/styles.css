@@ -234,6 +234,17 @@ body {
   .shift.s-tb .code { border-color: rgba(110,214,214,0.45); background: rgba(16,46,50,0.55);  color: #a8ecec; }
   .shift.s-fobi .code { border-color: rgba(190,160,255,0.45); background: rgba(40,27,66,0.55); color: #dccbff; }
 
+  /* Double night shift: two Ns on the same day. Loud on purpose, it must not be missed. */
+  .shift.n-dup .code {
+    border: 2px solid #ef4444; background: rgba(127,29,29,0.75); color: #fecaca;
+    font-weight: 900; box-shadow: 0 0 0 2px rgba(239,68,68,0.25);
+  }
+  .plan tbody tr.n-conflict td { background-image: linear-gradient(rgba(239,68,68,0.10), rgba(239,68,68,0.10)); }
+  .plan tbody tr.n-conflict td.day-cell { box-shadow: inset 3px 0 0 #ef4444; }
+  .plan tbody tr.n-conflict .day-cell .dnum { color: #f87171; font-weight: 800; }
+  .tbtn.armed, .tbtn.armed:hover { background: #dc2626; border-color: #ef4444; color: #fff; }
+  .day-cell .cover.warn { color: #fff; background: #dc2626; border-color: #ef4444; font-weight: 900; font-size: 11px; }
+
   /* Comment cell */
   .cmt {
     @apply bg-transparent border-0 text-noxus-text outline-none w-full rounded-md;

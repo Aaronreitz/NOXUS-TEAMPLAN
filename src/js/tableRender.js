@@ -1,4 +1,4 @@
-import { appState, effectiveCode, statusClass, computeColumnSums, getSoll } from "./state.js";
+import { appState, effectiveCode, statusClass, computeColumnSums, getSoll, isNightCode } from "./state.js";
 import {
   pad2,
   dateKey,
@@ -65,9 +65,11 @@ export function renderPlanTable(dom) {
     const weekend = isWeekend(appState.year, appState.month0, d);
     const sat = new Date(appState.year, appState.month0, d).getDay() === 6;
 
-    const hasN = appState.columns.some(
-      (c) => (appState.cells?.[dk]?.[c.id]?.code ?? "").trim().toUpperCase().startsWith("N"),
-    );
+    const isN = (c) => isNightCode(appState.cells?.[dk]?.[c.id]?.code);
+    const nCount = appState.columns.filter(isN).length;
+    const hasN = nCount > 0;
+    // Only one person can hold the night shift; two Ns in a row is a planning error.
+    const nConflict = nCount > 1;
     const hasTD = appState.columns.some(
       (c) => (appState.cells?.[dk]?.[c.id]?.code ?? "").trim().toUpperCase().startsWith("TD"),
     );
@@ -75,13 +77,16 @@ export function renderPlanTable(dom) {
     const manualCov = appState.manualCovered?.[dk] ?? false;
 
     let coverEl;
-    if (covered || manualCov) {
+    if (nConflict) {
+      // A conflicting day must never look "covered", even with a manual tick.
+      coverEl = `<button data-togglecover="${dk}" class="cover warn" title="Doppelte Nachtbereitschaft – nur ein N pro Tag erlaubt">!</button>`;
+    } else if (covered || manualCov) {
       coverEl = `<button data-togglecover="${dk}" class="cover ok" title="Tag gedeckt – klicken zum Entfernen des manuellen Hakens">${SVG_CHECK}</button>`;
     } else {
       coverEl = `<button data-togglecover="${dk}" class="cover dot" title="Klicken für manuellen Haken">·</button>`;
     }
 
-    const trClass = [weekend ? "weekend" : "", sat ? "sat" : ""].filter(Boolean).join(" ");
+    const trClass = [weekend ? "weekend" : "", sat ? "sat" : "", nConflict ? "n-conflict" : ""].filter(Boolean).join(" ");
 
     body += `<tr class="${trClass}">`;
     body += `
@@ -100,7 +105,7 @@ export function renderPlanTable(dom) {
       const effCode  = effectiveCode(dk, col.id);
       const hoursVal = (cell.hours ?? "") === 0 ? "0" : (cell.hours ?? "");
 
-      const stCls = statusClass(effCode);
+      const stCls = statusClass(effCode) + (nConflict && isN(col) ? " n-dup" : "");
       body += `
         <td>
           <div class="shift ${stCls}">

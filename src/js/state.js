@@ -138,6 +138,22 @@ export function effectiveCode(dk, colId) {
 }
 
 /* Code semantics live here so table, calendar and Excel export agree. */
+// Stored code only: the N->X placeholder can never produce an N.
+export function isNightCode(code) {
+  return (code ?? "").trim().toUpperCase().startsWith("N");
+}
+
+// Days of a month where more than one person holds the night shift.
+export function nightConflictDays(year, month0) {
+  const days = [];
+  for (let d = 1; d <= daysInMonth(year, month0); d++) {
+    const dk = dateKey(year, month0, d);
+    const n = appState.columns.filter((c) => isNightCode(appState.cells?.[dk]?.[c.id]?.code)).length;
+    if (n > 1) days.push(d);
+  }
+  return days;
+}
+
 export function statusClass(code) {
   const c = String(code || "").trim().toUpperCase();
   if (c.startsWith("KR")) return "s-kr";

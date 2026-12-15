@@ -9,12 +9,13 @@ import {
   toggleManualCovered,
   parseNumber,
   setSoll,
+  nightConflictDays,
 } from "./state.js";
 import { renderPlanTable } from "./tableRender.js";
 import { exportToExcel } from "./exportExcel.js";
 import { openCalendarModal, closeCalendarModal } from "./calendarModal.js";
 import { recordUndo, undo, redo } from "./history.js";
-import { dateKey } from "./dateUtils.js";
+import { dateKey, pad2 } from "./dateUtils.js";
 
 // data-* hooks that identify an interactive element across re-renders.
 const FOCUS_KEYS = [
@@ -235,7 +236,31 @@ export function wireEvents(dom) {
     render();
   });
 
-  dom.exportExcelBtn.addEventListener("click", exportToExcel);
+  dom.exportExcelBtn.addEventListener("click", () => {
+    const btn = dom.exportExcelBtn;
+    const label = btn.querySelector("span");
+    const conflicts = nightConflictDays(appState.year, appState.month0);
+    // A double N is easy to overlook in a full month, so the export asks once
+    // more. Two-click confirm for the same reason as column delete: no confirm().
+    if (conflicts.length && !btn.classList.contains("armed")) {
+      const list = conflicts.map((d) => pad2(d) + ".").join(", ");
+      btn.classList.add("armed");
+      label.textContent = "Trotzdem exportieren?";
+      btn.title = `Doppelte Nachtbereitschaft am ${list} – nochmal klicken, um trotzdem zu exportieren`;
+      clearTimeout(btn._disarm);
+      btn._disarm = setTimeout(() => {
+        btn.classList.remove("armed");
+        label.textContent = "Excel";
+        btn.title = "";
+      }, 4000);
+      return;
+    }
+    clearTimeout(btn._disarm);
+    btn.classList.remove("armed");
+    label.textContent = "Excel";
+    btn.title = "";
+    exportToExcel();
+  });
 
   dom.backupBtn.addEventListener("click", () => {
     const blob = new Blob([serializeState()], { type: "application/json" });
